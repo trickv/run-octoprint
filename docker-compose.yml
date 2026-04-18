@@ -1,0 +1,73 @@
+services:
+  octoprint:
+    build: ./octoprint-image
+    image: octoprint-prusaslicer:local
+    container_name: octoprint
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      ENABLE_MJPG_STREAMER: "false"
+      OCTOPRINT_API_KEY: ${OCTOPRINT_API_KEY}
+    volumes:
+      - ./octoprint:/octoprint/octoprint
+      - ./lifecycle/pre-update.sh:/pre-update.sh:ro
+      - /dev:/dev
+    device_cgroup_rules:
+      - 'c 188:* rmw'
+      - 'c 166:* rmw'
+      - 'c 81:* rmw'
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+
+  webcam1:
+    build: ./webcam
+    container_name: webcam1
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DEVICE: /dev/video0
+      PORT: "8080"
+      RESOLUTION: 640x480
+      FPS: "15"
+      OCTOPRINT_API_KEY: ${OCTOPRINT_API_KEY}
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+    volumes:
+      - ./lifecycle/pre-update.sh:/pre-update.sh:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+
+  webcam2:
+    build: ./webcam
+    container_name: webcam2
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      DEVICE: /dev/video2
+      PORT: "8081"
+      RESOLUTION: 640x480
+      FPS: "15"
+      OCTOPRINT_API_KEY: ${OCTOPRINT_API_KEY}
+    devices:
+      - /dev/video2:/dev/video2
+      - /dev/video3:/dev/video3
+    volumes:
+      - ./lifecycle/pre-update.sh:/pre-update.sh:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+
+  watchtower:
+    image: nickfedor/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_LABEL_ENABLE: 1
+      WATCHTOWER_LIFECYCLE_HOOKS: 1
+      WATCHTOWER_CLEANUP: 1
+    mem_limit: 75m
